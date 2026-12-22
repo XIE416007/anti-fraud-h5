@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>深夜来电 · 大学生反诈互动模拟</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231C1712'/%3E%3Cpath d='M32 10L50 17V32C50 44 42 53 32 57C22 53 14 44 14 32V17L32 10Z' fill='%23FFE082'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23D92D20'/%3E%3C/svg%3E" />
   <style>
     :root {
       --card: #FFFFFF;
@@ -94,6 +95,40 @@
       scrollbar-width: none;
     }
     .screen::-webkit-scrollbar { display: none; }
+
+    /* 右上角悬浮音乐与音效开关（黑底暖金，避开所有页面顶栏） */
+    .music-toggle {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      right: 14px;
+      z-index: 20;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      background: rgba(28, 23, 18, 0.92);
+      color: #FFE082;
+      box-shadow: 0 6px 16px rgba(28, 23, 18, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+    .music-toggle:active { transform: scale(0.92); }
+    .music-toggle svg { width: 18px; height: 18px; display: block; }
+    .music-toggle.playing svg { animation: spinDisc 5.2s linear infinite; }
+    .music-toggle.muted {
+      opacity: 0.72;
+      color: #D6C7B6;
+    }
+    .music-toggle .slash { display: none; }
+    .music-toggle.muted .slash { display: block; }
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
 
     .screen.active {
       display: flex;
@@ -352,7 +387,8 @@
       background: rgba(28, 23, 18, 0.92);
       color: #FFFFFF;
       border-radius: 999px;
-      padding: 8px 16px;
+      padding: 8px 14px;
+      margin-right: 44px;
       font-size: 13px;
       font-weight: 700;
       box-shadow: 0 6px 18px rgba(28, 23, 18, 0.22);
@@ -545,7 +581,8 @@
       gap: 10px;
       background: #FFFFFF;
       border-radius: 18px;
-      padding: 11px 14px;
+      padding: 10px 12px;
+      margin-right: 44px;
       border: 1.5px solid var(--line);
       box-shadow: var(--shadow-sm);
       flex-shrink: 0;
@@ -767,8 +804,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      margin-right: 44px;
       flex-shrink: 0;
+    }
+    .clue-header .chip-bar {
+      padding: 6px 11px;
+      font-size: 11.5px;
+      white-space: nowrap;
     }
     .clue-list {
       display: flex;
@@ -836,8 +879,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      margin-right: 44px;
       flex-shrink: 0;
+    }
+    .carousel-head .chip-bar {
+      padding: 6px 11px;
+      font-size: 11.5px;
+      white-space: nowrap;
     }
     .carousel-nav {
       display: flex;
@@ -983,7 +1032,8 @@
     .quiz-top {
       background: #FFFFFF;
       border-radius: 16px;
-      padding: 11px 14px;
+      padding: 10px 13px;
+      margin-right: 44px;
       border: 1.5px solid var(--line);
       box-shadow: var(--shadow-sm);
     }
@@ -1215,6 +1265,19 @@
 <body>
   <div class="stage">
     <main class="device" id="device">
+      <!-- 背景循环纯器乐音频（免版权） -->
+      <audio id="bgm-audio" src="./bgm.mp3" loop preload="auto" playsinline webkit-playsinline></audio>
+
+      <!-- 右上角音乐/音效开关 -->
+      <button class="music-toggle" id="music-toggle" type="button" aria-label="切换背景音乐与提示音" title="音乐与提示音开关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V6l11-2v12" />
+          <circle cx="6.5" cy="18" r="2.5" fill="currentColor" stroke="none" />
+          <circle cx="17.5" cy="16" r="2.5" fill="currentColor" stroke="none" />
+          <line class="slash" x1="4" y1="4" x2="20" y2="20" stroke="#FF5A5F" stroke-width="2.6" />
+        </svg>
+      </button>
+
       <!-- 封面页 -->
       <section class="screen active cover-wrap" id="s-cover">
         <div class="cover-badge">
@@ -1737,6 +1800,212 @@
       }
     }
 
+    /* ============== 音频与手机提示音系统 ============== */
+    const Sound = (() => {
+      const bgm = $("bgm-audio");
+      const toggleBtn = $("music-toggle");
+      let ctx = null;
+      let enabled = true;
+      let bgmPlaying = false;
+      let unlocked = false;
+
+      if (bgm) bgm.volume = 0.28;
+
+      function ensureCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) ctx = new AC();
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function updateBtn() {
+        if (!toggleBtn) return;
+        toggleBtn.classList.toggle("muted", !enabled);
+        toggleBtn.classList.toggle("playing", enabled && bgmPlaying);
+        toggleBtn.setAttribute("aria-pressed", String(enabled));
+      }
+
+      function tryPlayBgm() {
+        if (!enabled || !bgm) return;
+        const p = bgm.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            bgmPlaying = true;
+            updateBtn();
+          }).catch(() => {
+            bgmPlaying = false;
+            updateBtn();
+          });
+        } else {
+          bgmPlaying = !bgm.paused;
+          updateBtn();
+        }
+      }
+
+      function unlock() {
+        unlocked = true;
+        ensureCtx();
+        if (enabled && (!bgmPlaying || (bgm && bgm.paused))) {
+          tryPlayBgm();
+        }
+      }
+
+      function toggle() {
+        enabled = !enabled;
+        if (enabled) {
+          ensureCtx();
+          tryPlayBgm();
+          tone(784, 0.08, { type: "sine", gain: 0.12 });
+        } else {
+          if (bgm) bgm.pause();
+          bgmPlaying = false;
+        }
+        updateBtn();
+      }
+
+      function tone(freq, dur, opts = {}) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const nowT = c.currentTime + (opts.delay || 0);
+        const type = opts.type || "sine";
+        const gainVal = opts.gain ?? 0.16;
+        const attack = opts.attack ?? 0.008;
+
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        const filter = c.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(opts.cutoff || 3600, nowT);
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, nowT);
+        if (opts.endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(opts.endFreq, nowT + dur * 0.72);
+        }
+
+        g.gain.setValueAtTime(0.0001, nowT);
+        g.gain.linearRampToValueAtTime(gainVal, nowT + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, nowT + dur);
+
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(c.destination);
+        osc.start(nowT);
+        osc.stop(nowT + dur + 0.02);
+      }
+
+      function vibrate(pattern) {
+        if (!enabled) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      // 微信内置浏览器自动解锁播放
+      document.addEventListener("WeixinJSBridgeReady", () => {
+        if (enabled) tryPlayBgm();
+      }, false);
+
+      // 任意首次触碰/点击立刻解锁 AudioContext + BGM
+      const firstUnlock = () => {
+        if (!unlocked) unlock();
+      };
+      ["touchstart", "pointerdown", "click"].forEach((evt) => {
+        document.addEventListener(evt, firstUnlock, { passive: true, once: true });
+      });
+
+      // 切到后台自动暂停，回到页面自动恢复
+      document.addEventListener("visibilitychange", () => {
+        if (!bgm) return;
+        if (document.hidden) {
+          bgm.pause();
+          bgmPlaying = false;
+          updateBtn();
+        } else if (enabled && unlocked) {
+          tryPlayBgm();
+        }
+      });
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          unlocked = true;
+          toggle();
+        });
+      }
+      updateBtn();
+
+      return {
+        unlock,
+        // 1. 手机锁屏收到快递通知「叮咚」+ 微震动
+        notif() {
+          if (!enabled) return;
+          tone(784, 0.26, { type: "sine", gain: 0.20, cutoff: 4200 });
+          tone(1568, 0.16, { type: "sine", gain: 0.05, cutoff: 4800 });
+          tone(1046.5, 0.36, { type: "sine", gain: 0.22, delay: 0.115, cutoff: 4500 });
+          tone(2093, 0.20, { type: "sine", gain: 0.05, delay: 0.115, cutoff: 5000 });
+          vibrate([35, 50, 35]);
+        },
+        // 2. 聊天页收到微信/客服新消息气泡提示音
+        msg(isAlert = false) {
+          if (!enabled) return;
+          if (isAlert) {
+            tone(740, 0.14, { type: "triangle", gain: 0.16, cutoff: 2600 });
+            tone(987.8, 0.22, { type: "sine", gain: 0.19, delay: 0.085, cutoff: 3600 });
+            vibrate(40);
+          } else {
+            tone(880, 0.11, { type: "sine", gain: 0.15, endFreq: 1174.7, cutoff: 3800 });
+            tone(1174.7, 0.16, { type: "sine", gain: 0.14, delay: 0.055, cutoff: 3800 });
+          }
+        },
+        // 3. 按钮轻触反馈音
+        tap() {
+          tone(520, 0.045, { type: "sine", gain: 0.09, endFreq: 360, cutoff: 2000, attack: 0.004 });
+        },
+        // 4. 被骗扣款警示音
+        bad() {
+          tone(349.2, 0.26, { type: "triangle", gain: 0.22, cutoff: 1400 });
+          tone(261.6, 0.42, { type: "triangle", gain: 0.24, delay: 0.18, cutoff: 1200 });
+          vibrate([80, 60, 140]);
+        },
+        // 5. 识破骗局 / 找齐破绽明快和弦
+        good() {
+          tone(523.3, 0.22, { type: "sine", gain: 0.16 });
+          tone(659.3, 0.24, { type: "sine", gain: 0.17, delay: 0.09 });
+          tone(784.0, 0.36, { type: "sine", gain: 0.19, delay: 0.18 });
+        },
+        // 6. 点中单处破绽（按发现进度逐级升调）
+        clue(count) {
+          const notes = [523.3, 587.3, 659.3, 784.0, 880.0];
+          const f = notes[Math.min(notes.length - 1, Math.max(0, count - 1))];
+          tone(f, 0.16, { type: "sine", gain: 0.17 });
+          tone(f * 1.5, 0.20, { type: "sine", gain: 0.09, delay: 0.05 });
+        },
+        // 7. 答题正误与最后 3 秒轻滴答
+        quizOk() {
+          tone(659.3, 0.15, { type: "sine", gain: 0.16 });
+          tone(880.0, 0.26, { type: "sine", gain: 0.18, delay: 0.08 });
+        },
+        quizWrong() {
+          tone(311.1, 0.16, { type: "triangle", gain: 0.18, cutoff: 1500 });
+          tone(233.1, 0.28, { type: "triangle", gain: 0.18, delay: 0.10, cutoff: 1300 });
+        },
+        tick() {
+          tone(960, 0.035, { type: "sine", gain: 0.06, cutoff: 2200, attack: 0.003 });
+        },
+        // 8. 最终反诈档案收尾和弦
+        finish() {
+          [523.3, 659.3, 784.0, 1046.5].forEach((f, i) => {
+            tone(f, 0.36, { type: "sine", gain: 0.15, delay: i * 0.08 });
+          });
+        }
+      };
+    })();
+
     function showScreen(id) {
       clearAllTimers();
       document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
@@ -1805,6 +2074,7 @@
       state.chatMessagesBuilt.forEach((el, idx) => {
         const timer = setTimeout(() => {
           el.classList.add("show");
+          Sound.msg(msgs[idx].cls === "form-bubble");
           $("s2").scrollTop = $("s2").scrollHeight;
         }, 250 + idx * 650);
         state.chatTimers.push(timer);
@@ -1822,6 +2092,7 @@
       state.chatTimers.forEach((t) => clearTimeout(t));
       state.chatTimers = [];
       state.chatMessagesBuilt.forEach((el) => el.classList.add("show"));
+      Sound.msg(true);
       $("choice-block").classList.add("show");
       $("skip-chat").style.display = "none";
       $("s2").scrollTop = $("s2").scrollHeight;
@@ -1834,10 +2105,12 @@
         $("bad-story").textContent =
           `${name}，对方说转过去只是“账户认证金”，验证完立刻原路退回。可转完那一刻，他就把你拉黑了——赔付、工号和订单记录，一起消失。`;
         showScreen("s3a");
+        setTimeout(() => Sound.bad(), 120);
       } else {
         $("good-story").textContent =
           `${name}，你没有点对方给的链接，而是自己拨通了${CONFIG.courierBrand}官方热线 ${CONFIG.officialPhone}。客服核实：包裹正常运输中，官方绝不会用私人微信要求填写银行卡或开启屏幕共享。`;
         showScreen("s3b");
+        setTimeout(() => Sound.good(), 120);
       }
     }
 
@@ -1846,11 +2119,19 @@
       document.querySelectorAll(".clue-spot").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.clue;
+          const isNew = !state.foundClues.has(id);
           state.foundClues.add(id);
           btn.classList.add("found");
           const count = state.foundClues.size;
           $("clue-counter").textContent = `${count} / 5`;
           $("clue-exp-tag").textContent = `已识别 ${count} / 5`;
+
+          if (isNew) {
+            if (count === 5) Sound.good();
+            else Sound.clue(count);
+          } else {
+            Sound.tap();
+          }
 
           if (count === 5) {
             $("clue-exp-title").textContent = "5 处破绽全部找到！";
@@ -1974,9 +2255,15 @@
       });
 
       updateTimerUI();
+      let lastTickSec = 4;
       state.quizTimer = setInterval(() => {
         state.timeLeft = Math.max(0, +(state.timeLeft - 0.1).toFixed(1));
         updateTimerUI();
+        const curSec = Math.ceil(state.timeLeft);
+        if (curSec <= 3 && curSec >= 1 && curSec < lastTickSec) {
+          lastTickSec = curSec;
+          Sound.tick();
+        }
         if (state.timeLeft <= 0) {
           clearInterval(state.quizTimer);
           state.quizTimer = null;
@@ -2023,14 +2310,17 @@
       const opts = document.querySelectorAll(".quiz-opt");
       if (idx === q.ans) {
         state.quizScore += 1;
+        Sound.quizOk();
         finishQuestion(true, "✓ 判断正确！");
       } else {
         opts[idx].classList.add("wrong");
+        Sound.quizWrong();
         finishQuestion(false, "✕ 这道要小心：");
       }
     }
 
     function handleTimeout() {
+      Sound.quizWrong();
       finishQuestion(false, "⏱ 超时了，这题算错过：");
     }
 
@@ -2065,6 +2355,7 @@
       $("res-beat").textContent = info.beat;
       $("res-branch").textContent = state.branch === "good" ? "成功识破套路" : "走过被骗线";
       showScreen("s7");
+      setTimeout(() => Sound.finish(), 140);
     }
 
     function wrapText(ctx, text, x, y, maxW, lineH) {
@@ -2308,27 +2599,55 @@
     initStatic();
     bindClues();
 
-    $("btn-start-cover").addEventListener("click", () => showScreen("s0"));
-    $("start-notif").addEventListener("click", () => showScreen("s1"));
-    $("btn-to-chat").addEventListener("click", startChat);
+    $("btn-start-cover").addEventListener("click", () => {
+      Sound.unlock();
+      showScreen("s0");
+      setTimeout(() => Sound.notif(), 180);
+    });
+    $("start-notif").addEventListener("click", () => {
+      Sound.unlock();
+      Sound.tap();
+      showScreen("s1");
+    });
+    $("btn-to-chat").addEventListener("click", () => {
+      Sound.tap();
+      startChat();
+    });
     $("player-name-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") startChat();
+      if (e.key === "Enter") {
+        Sound.tap();
+        startChat();
+      }
     });
     $("skip-chat").addEventListener("click", revealAllChat);
     document.querySelectorAll(".choice-btn").forEach((btn) => {
       btn.addEventListener("click", () => enterBranch(btn.dataset.branch));
     });
     document.querySelectorAll("[data-goto]").forEach((btn) => {
-      btn.addEventListener("click", () => showScreen(btn.dataset.goto));
+      btn.addEventListener("click", () => {
+        Sound.tap();
+        showScreen(btn.dataset.goto);
+      });
     });
     $("btn-to-cards").addEventListener("click", () => {
+      Sound.tap();
       showScreen("s5");
       updateDeckUI(0);
     });
-    $("deck-prev").addEventListener("click", () => scrollDeckTo(currentDeckIdx - 1));
-    $("deck-next").addEventListener("click", () => scrollDeckTo(currentDeckIdx + 1));
-    $("btn-to-quiz").addEventListener("click", startQuiz);
+    $("deck-prev").addEventListener("click", () => {
+      Sound.tap();
+      scrollDeckTo(currentDeckIdx - 1);
+    });
+    $("deck-next").addEventListener("click", () => {
+      Sound.tap();
+      scrollDeckTo(currentDeckIdx + 1);
+    });
+    $("btn-to-quiz").addEventListener("click", () => {
+      Sound.tap();
+      startQuiz();
+    });
     $("btn-quiz-next").addEventListener("click", () => {
+      Sound.tap();
       if (state.quizIdx < QUIZ.length - 1) {
         state.quizIdx += 1;
         renderQuestion();
@@ -2336,13 +2655,25 @@
         showResult();
       }
     });
-    $("btn-save-poster").addEventListener("click", generatePoster);
-    $("btn-close-modal").addEventListener("click", () => $("poster-modal").classList.remove("show"));
+    $("btn-save-poster").addEventListener("click", () => {
+      Sound.tap();
+      generatePoster();
+    });
+    $("btn-close-modal").addEventListener("click", () => {
+      Sound.tap();
+      $("poster-modal").classList.remove("show");
+    });
     $("poster-modal").addEventListener("click", (e) => {
       if (e.target === $("poster-modal")) $("poster-modal").classList.remove("show");
     });
-    $("btn-copy-share").addEventListener("click", copyShareText);
-    $("btn-restart").addEventListener("click", resetAll);
+    $("btn-copy-share").addEventListener("click", () => {
+      Sound.tap();
+      copyShareText();
+    });
+    $("btn-restart").addEventListener("click", () => {
+      Sound.tap();
+      resetAll();
+    });
   </script>
 </body>
 </html>
