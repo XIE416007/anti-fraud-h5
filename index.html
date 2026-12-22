@@ -79,24 +79,6 @@
       }
     }
 
-    /* 侧边极小情景模拟提示，绝不遮挡正文，也不加任何平台水印 */
-    .side-tag {
-      position: absolute;
-      right: 3px;
-      top: 50%;
-      transform: translateY(-50%);
-      writing-mode: vertical-rl;
-      font-size: 9px;
-      letter-spacing: 1.5px;
-      color: rgba(66, 30, 0, 0.72);
-      background: rgba(255, 255, 255, 0.62);
-      padding: 7px 2px;
-      border-radius: 999px;
-      pointer-events: none;
-      z-index: 3;
-      user-select: none;
-    }
-
     /* 每一屏独立显示/隐藏，物理消除切屏重影 */
     .screen {
       display: none;
@@ -105,7 +87,7 @@
       flex: 1;
       width: 100%;
       height: 100%;
-      padding: max(18px, env(safe-area-inset-top)) 24px max(18px, env(safe-area-inset-bottom)) 18px;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
       flex-direction: column;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -217,6 +199,145 @@
       margin-top: auto;
       padding-top: 14px;
       flex-shrink: 0;
+    }
+
+    /* ================= 封面页 ================= */
+    .cover-wrap {
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(28, 23, 18, 0.94);
+      color: #FFE082;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      box-shadow: 0 8px 20px rgba(28, 23, 18, 0.24);
+      margin-top: 6px;
+    }
+    .cover-badge .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF4D4F;
+      box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.7);
+      animation: coverPulse 1.8s infinite;
+    }
+    @keyframes coverPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.75); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 77, 79, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0); }
+    }
+    .cover-main {
+      width: 100%;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-emblem {
+      width: 106px;
+      height: 106px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: floatCard 3.4s ease-in-out infinite;
+      filter: drop-shadow(0 12px 22px rgba(102, 38, 0, 0.24));
+    }
+    .cover-title-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .cover-title {
+      margin: 0;
+      font-size: 42px;
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #1C1712;
+      text-shadow:
+        -2px -2px 0 #FFFFFF,
+         2px -2px 0 #FFFFFF,
+        -2px  2px 0 #FFFFFF,
+         2px  2px 0 #FFFFFF,
+         0    6px 0 rgba(28, 23, 18, 0.16);
+    }
+    .cover-sub-pill {
+      display: inline-block;
+      background: #FFFFFF;
+      color: var(--red);
+      border: 2px solid #1C1712;
+      border-radius: 999px;
+      padding: 5px 15px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      box-shadow: 0 5px 0 #1C1712;
+    }
+    .cover-card {
+      width: 100%;
+      background: #FFFFFF;
+      border: 2px solid #1C1712;
+      border-radius: 22px;
+      padding: 16px 16px 15px;
+      box-shadow: 0 12px 28px rgba(106, 40, 0, 0.2);
+      text-align: center;
+    }
+    .cover-lead {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      font-weight: 700;
+    }
+    .cover-lead b { color: var(--red); font-weight: 900; }
+    .cover-tags {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .cover-tag {
+      background: #FFF7E8;
+      border: 1px solid rgba(180, 83, 9, 0.22);
+      border-radius: 12px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .cover-tag strong {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .cover-tag span {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+    .cover-footer {
+      width: 100%;
+      padding-top: 4px;
+      flex-shrink: 0;
+    }
+    .cover-start-btn {
+      min-height: 54px;
+      font-size: 16.5px;
+      letter-spacing: 1px;
+      border-radius: 18px;
+      border: 2px solid #1C1712;
+      box-shadow: 0 10px 24px rgba(28, 23, 18, 0.3);
     }
 
     /* ================= S0: 封面锁屏 ================= */
@@ -339,19 +460,6 @@
     @keyframes pulseHint {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.72; transform: scale(0.97); }
-    }
-
-    .disclaimer-pill {
-      align-self: center;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 8px 14px;
-      font-size: 11px;
-      line-height: 1.5;
-      color: var(--muted);
-      text-align: center;
-      box-shadow: var(--shadow-sm);
     }
 
     /* ================= S1: 信息确认（人的名字） ================= */
@@ -1058,6 +1166,17 @@
     }
     .result-actions .span-2 { grid-column: span 2; }
 
+    .bottom-line-tip {
+      margin-top: auto;
+      padding: 18px 0 6px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: rgba(56, 24, 0, 0.84);
+      flex-shrink: 0;
+    }
+
     /* 海报预览弹窗（兼容微信内长按保存） */
     .modal {
       position: fixed;
@@ -1096,10 +1215,63 @@
 <body>
   <div class="stage">
     <main class="device" id="device">
-      <div class="side-tag">情景模拟 · 请勿按此操作</div>
+      <!-- 封面页 -->
+      <section class="screen active cover-wrap" id="s-cover">
+        <div class="cover-badge">
+          <span class="pulse-dot"></span>
+          <span>大学生反诈互动情景模拟</span>
+        </div>
 
-      <!-- 第 1 屏：封面锁屏通知 -->
-      <section class="screen active s0-wrap" id="s0">
+        <div class="cover-main">
+          <div class="cover-emblem" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="106" height="106" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="54" fill="#FFFFFF" stroke="#1C1712" stroke-width="4.5"/>
+              <circle cx="60" cy="60" r="45" fill="#FFF3D4" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 4"/>
+              <path d="M60 22L88 33V58C88 76.5 75.8 90.8 60 97C44.2 90.8 32 76.5 32 58V33L60 22Z" fill="#1C1712" stroke="#1C1712" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M60 28.5L81.5 37V57.5C81.5 72.2 72.2 83.8 60 89.2C47.8 83.8 38.5 72.2 38.5 57.5V37L60 28.5Z" fill="#FFE082"/>
+              <rect x="49" y="40" width="22" height="36" rx="5" fill="#FFFFFF" stroke="#1C1712" stroke-width="3"/>
+              <line x1="56" y1="45" x2="64" y2="45" stroke="#1C1712" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="60" cy="58" r="7" fill="#D92D20"/>
+              <path d="M60 54.2V58.6" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="60" cy="61.6" r="1.3" fill="#FFFFFF"/>
+              <circle cx="60" cy="71" r="1.8" fill="#1C1712"/>
+            </svg>
+          </div>
+
+          <div class="cover-title-group">
+            <h1 class="cover-title">深夜来电</h1>
+            <div class="cover-sub-pill">快递理赔骗局 · 沉浸式互动体验</div>
+          </div>
+
+          <div class="cover-card">
+            <p class="cover-lead">
+              深夜 23:47，弹出一条<b>“3 倍快递理赔”</b>通知，<br />
+              还能报出你的订单号——你能识破几处破绽？
+            </p>
+            <div class="cover-tags">
+              <div class="cover-tag">
+                <strong>情景抉择</strong>
+                <span>双线结局</span>
+              </div>
+              <div class="cover-tag">
+                <strong>骗术透视</strong>
+                <span>找 5 处破绽</span>
+              </div>
+              <div class="cover-tag">
+                <strong>段位测验</strong>
+                <span>生成档案</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-footer">
+          <button class="btn btn-primary cover-start-btn" id="btn-start-cover" type="button">开始反诈体验 →</button>
+        </div>
+      </section>
+
+      <!-- 第 1 屏：锁屏通知 -->
+      <section class="screen s0-wrap" id="s0">
         <div class="s0-top">
           <span>23:47</span>
           <span class="date" id="s0-date">12月22日 · 周二</span>
@@ -1121,11 +1293,6 @@
             <p class="hero-desc">这条“快递理赔通知”，你会点吗？</p>
             <div class="tap-hint">▲ 轻触上方通知卡片 ▲</div>
           </div>
-        </div>
-
-        <div class="disclaimer-pill">
-          本页面为反诈互动情景模拟<br />
-          人物、订单与金额均为演示虚构，请勿模仿操作
         </div>
       </section>
 
@@ -1367,6 +1534,8 @@
           <button class="btn btn-secondary" id="btn-copy-share" type="button">复制分享文案</button>
           <button class="btn btn-secondary span-2" id="btn-restart" type="button">再体验一次</button>
         </div>
+
+        <div class="bottom-line-tip">—— 我是有底线的 ——</div>
       </section>
     </main>
   </div>
@@ -2132,13 +2301,14 @@
       $("btn-to-cards").textContent = "再找齐 5 处破绽解锁";
       buildDeck();
       updateDeckUI(0);
-      showScreen("s0");
+      showScreen("s-cover");
     }
 
     /* ============== 事件绑定 ============== */
     initStatic();
     bindClues();
 
+    $("btn-start-cover").addEventListener("click", () => showScreen("s0"));
     $("start-notif").addEventListener("click", () => showScreen("s1"));
     $("btn-to-chat").addEventListener("click", startChat);
     $("player-name-input").addEventListener("keydown", (e) => {
